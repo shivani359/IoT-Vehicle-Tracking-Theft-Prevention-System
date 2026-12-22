@@ -1,0 +1,49 @@
+[t+  0s] lat=12.971600 lon=77.594600 spd=  0 km/h dist=   0.0 m  UNLOCKED
+[t+  2s] lat=12.971600 lon=77.594600 spd=  0 km/h dist=   0.0 m  UNLOCKED
+[t+  4s] lat=12.971600 lon=77.594600 spd=  0 km/h dist=   0.0 m  UNLOCKED
+[t+  6s] lat=12.971600 lon=77.594600 spd=  0 km/h dist=   0.0 m  UNLOCKED
+[t+  8s] lat=12.971600 lon=77.594600 spd=  0 km/h dist=   0.0 m  UNLOCKED
+[t+ 10s] lat=12.971600 lon=77.594600 spd=  0 km/h dist=   0.0 m  UNLOCKED
+[t+ 12s] lat=12.971655 lon=77.594754 spd= 32 km/h dist=  17.8 m  UNLOCKED
+[t+ 14s] lat=12.971709 lon=77.594908 spd= 32 km/h dist=  35.5 m  UNLOCKED
+[t+ 16s] lat=12.971764 lon=77.595062 spd= 32 km/h dist=  53.3 m  UNLOCKED
+[t+ 18s] lat=12.971818 lon=77.595216 spd= 32 km/h dist=  71.0 m  UNLOCKED
+[t+ 20s] lat=12.971873 lon=77.595370 spd= 32 km/h dist=  88.8 m  UNLOCKED
+[t+ 22s] lat=12.971928 lon=77.595524 spd= 32 km/h dist= 106.5 m  UNLOCKED
+[t+ 24s] lat=12.971982 lon=77.595678 spd= 32 km/h dist= 124.3 m  UNLOCKED
+[t+ 26s] lat=12.972037 lon=77.595832 spd= 32 km/h dist= 142.1 m  UNLOCKED
+[t+ 28s] lat=12.972037 lon=77.595832 spd=  0 km/h dist= 142.1 m  UNLOCKED
+[t+ 30s] lat=12.972037 lon=77.595832 spd=  0 km/h dist= 142.1 m  UNLOCKED
+[t+ 32s] lat=12.972037 lon=77.595832 spd=  0 km/h dist= 142.1 m  UNLOCKED
+[t+ 34s] lat=12.972037 lon=77.595832 spd=  0 km/h dist= 142.1 m  UNLOCKED
+[t+ 36s] lat=12.972037 lon=77.595832 spd=  0 km/h dist= 142.1 m  LOCKED   
+          >> CMD LOCK -> relay OPEN (engine cut)
+[t+ 38s] lat=12.972037 lon=77.595832 spd=  0 km/h dist= 142.1 m  LOCKED  
+[t+ 40s] lat=12.972037 lon=77.595832 spd=  0 km/h dist= 142.1 m  LOCKED  
+[t+ 42s] lat=12.971942 lon=77.595888 spd= 22 km/h dist= 144.7 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 44s] lat=12.971847 lon=77.595945 spd= 22 km/h dist= 148.3 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 46s] lat=12.971752 lon=77.596001 spd= 22 km/h dist= 152.7 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 48s] lat=12.971657 lon=77.596057 spd= 22 km/h dist= 158.0 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 50s] lat=12.971562 lon=77.596114 spd= 22 km/h dist= 164.1 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 52s] lat=12.971466 lon=77.596170 spd= 22 km/h dist= 170.8 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 54s] lat=12.971371 lon=77.596226 spd= 22 km/h dist= 178.0 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 56s] lat=12.971276 lon=77.596283 spd= 22 km/h dist= 185.8 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 58s] lat=12.971181 lon=77.596339 spd= 22 km/h dist= 194.1 m  LOCKED   
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 60s] lat=12.971086 lon=77.596395 spd= 22 km/h dist= 202.8 m  LOCKED   
+          >> ALERT geofence breach: 203 m from base 
+          >> THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS
+[t+ 62s] lat=12.971086 lon=77.596395 spd=  0 km/h dist= 202.8 m  LOCKED  
+[t+ 64s] lat=12.971086 lon=77.596395 spd=  0 km/h dist= 202.8 m  LOCKED  
+[t+ 66s] lat=12.971086 lon=77.596395 spd=  0 km/h dist= 202.8 m  UNLOCKED 
+          >> CMD UNLOCK -> relay CLOSED (engine enabled)
+
+Summary: 34 samples | geofence breaches: 1 | theft alerts: 10 | saved ../dashboard/telemetry.json

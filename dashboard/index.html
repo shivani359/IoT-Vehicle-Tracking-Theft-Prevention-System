@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Vehicle Tracker: theft demo replay</title>
+<meta name="claude:search" content="Interactive dashboard for an IoT vehicle tracking and theft prevention simulation. Replays a drive on a plotted map with an adjustable geofence, lock and unlock controls, speed chart, trip statistics and an alert log with a message preview. Similar to a fleet telematics GPS tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1ec;--panel:#f8faf6;--ink:#1c2b26;--mute:#5d6b65;--line:#c9d1c8;--route:#0f766e;--alert:#c2410c;--ok:#2f6f3e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a17;--panel:#1a2420;--ink:#e3ebe5;--mute:#93a39a;--line:#2d3a34;--route:#4fd1c0;--alert:#ff8a5c;--ok:#7fd18f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a17;--panel:#1a2420;--ink:#e3ebe5;--mute:#93a39a;--line:#2d3a34;--route:#4fd1c0;--alert:#ff8a5c;--ok:#7fd18f;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+h1{font:600 22px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}p.sub{margin:0 0 14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:14px}.grid .card:last-child{margin-bottom:0}
+svg{width:100%;height:auto;display:block}
+.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row b{font-variant-numeric:tabular-nums}
+.state{font-weight:700;padding:2px 10px;border-radius:4px;border:1.5px solid currentColor}.ok{color:var(--ok)}.bad{color:var(--alert)}
+#banner{display:none;margin-bottom:14px;padding:10px 12px;border:2px solid var(--alert);color:var(--alert);border-radius:6px;font-weight:700}
+#log{height:150px;overflow:auto;font:13px/1.45 ui-monospace,Consolas,monospace;margin:6px 0 0;padding:0;list-style:none}
+#log li{padding:3px 0;border-bottom:1px dashed var(--line)}#log li.a{color:var(--alert)}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+button,select{font:inherit;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;padding:5px 12px;cursor:pointer}
+button.lk{border-color:var(--alert);color:var(--alert)}button.ul{border-color:var(--ok);color:var(--ok)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+input[type=range]{flex:1;min-width:120px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--route);width:0}
+pre{margin:6px 0 0;white-space:pre-wrap;font:13px/1.45 ui-monospace,Consolas,monospace;color:var(--mute)}
+.note{color:var(--mute);font-size:13px;margin-top:6px;min-height:19px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+</style></head><body><main>
+<header><div><h1>Vehicle tracker: theft demo replay</h1>
+<p class="sub">Simulated run of the ESP32 tracker logic. Press Lock or Unlock yourself at any point in the replay.</p></div>
+<button id="theme" aria-label="Toggle dark mode">Theme</button></header>
+<div id="banner" role="alert"></div>
+<div class="grid">
+ <div>
+  <div class="card"><svg id="map" viewBox="0 0 560 380" role="img" aria-label="Vehicle position and geofence"></svg>
+   <div class="ctl"><button id="play">Pause</button><input id="seek" type="range" min="0" value="0" aria-label="Timeline"><span id="clock">t+0s</span>
+    <select id="rate" aria-label="Playback speed"><option value="1400">0.5x</option><option value="700" selected>1x</option><option value="350">2x</option><option value="175">4x</option></select></div>
+   <div class="ctl"><label for="rad">Geofence radius</label><input id="rad" type="range" min="50" max="400" step="10" value="200"><b id="radv">200 m</b></div></div>
+  <div class="card"><b>Speed over time</b><svg id="chart" viewBox="0 0 560 90" role="img" aria-label="Speed chart"></svg></div>
+ </div>
+ <div>
+  <div class="card"><div class="row"><span>Engine</span><span id="lock" class="state ok">UNLOCKED</span></div>
+   <div class="row"><span>Latitude</span><b id="lat"></b></div><div class="row"><span>Longitude</span><b id="lon"></b></div>
+   <div class="row"><span>Distance from base</span><b id="dist"></b></div><div class="row"><span>Speed</span><b id="spd"></b></div><div class="bar"><i id="sbar"></i></div>
+   <div class="ctl"><button class="lk" id="bl">Lock engine</button><button class="ul" id="bu">Unlock engine</button></div><div class="note" id="note"></div></div>
+  <div class="card"><b>Trip stats</b><div class="stats"><div class="row"><span>Distance</span><b id="s1"></b></div><div class="row"><span>Max speed</span><b id="s2"></b></div><div class="row"><span>Avg moving</span><b id="s3"></b></div><div class="row"><span>Idle time</span><b id="s4"></b></div></div></div>
+  <div class="card"><b>Alerts and commands</b><ul id="log"></ul></div>
+  <div class="card"><b>Telegram alert preview</b><pre id="msg">No alert yet.</pre></div>
+ </div></div>
+<script>
+const D=[{"t":0,"lat":12.9716,"lon":77.5946,"speed":0,"dist":0.0,"locked":false,"events":[]},{"t":2,"lat":12.9716,"lon":77.5946,"speed":0,"dist":0.0,"locked":false,"events":[]},{"t":4,"lat":12.9716,"lon":77.5946,"speed":0,"dist":0.0,"locked":false,"events":[]},{"t":6,"lat":12.9716,"lon":77.5946,"speed":0,"dist":0.0,"locked":false,"events":[]},{"t":8,"lat":12.9716,"lon":77.5946,"speed":0,"dist":0.0,"locked":false,"events":[]},{"t":10,"lat":12.9716,"lon":77.5946,"speed":0,"dist":0.0,"locked":false,"events":[]},{"t":12,"lat":12.971655,"lon":77.594754,"speed":32,"dist":17.8,"locked":false,"events":[]},{"t":14,"lat":12.971709,"lon":77.594908,"speed":32,"dist":35.5,"locked":false,"events":[]},{"t":16,"lat":12.971764,"lon":77.595062,"speed":32,"dist":53.3,"locked":false,"events":[]},{"t":18,"lat":12.971818,"lon":77.595216,"speed":32,"dist":71.0,"locked":false,"events":[]},{"t":20,"lat":12.971873,"lon":77.59537,"speed":32,"dist":88.8,"locked":false,"events":[]},{"t":22,"lat":12.971928,"lon":77.595524,"speed":32,"dist":106.5,"locked":false,"events":[]},{"t":24,"lat":12.971982,"lon":77.595678,"speed":32,"dist":124.3,"locked":false,"events":[]},{"t":26,"lat":12.972037,"lon":77.595832,"speed":32,"dist":142.1,"locked":false,"events":[]},{"t":28,"lat":12.972037,"lon":77.595832,"speed":0,"dist":142.1,"locked":false,"events":[]},{"t":30,"lat":12.972037,"lon":77.595832,"speed":0,"dist":142.1,"locked":false,"events":[]},{"t":32,"lat":12.972037,"lon":77.595832,"speed":0,"dist":142.1,"locked":false,"events":[]},{"t":34,"lat":12.972037,"lon":77.595832,"speed":0,"dist":142.1,"locked":false,"events":[]},{"t":36,"lat":12.972037,"lon":77.595832,"speed":0,"dist":142.1,"locked":true,"events":["CMD LOCK -> relay OPEN (engine cut)"]},{"t":38,"lat":12.972037,"lon":77.595832,"speed":0,"dist":142.1,"locked":true,"events":[]},{"t":40,"lat":12.972037,"lon":77.595832,"speed":0,"dist":142.1,"locked":true,"events":[]},{"t":42,"lat":12.971942,"lon":77.595888,"speed":22,"dist":144.7,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":44,"lat":12.971847,"lon":77.595945,"speed":22,"dist":148.3,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":46,"lat":12.971752,"lon":77.596001,"speed":22,"dist":152.7,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":48,"lat":12.971657,"lon":77.596057,"speed":22,"dist":158.0,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":50,"lat":12.971562,"lon":77.596114,"speed":22,"dist":164.1,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":52,"lat":12.971466,"lon":77.59617,"speed":22,"dist":170.8,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":54,"lat":12.971371,"lon":77.596226,"speed":22,"dist":178.0,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":56,"lat":12.971276,"lon":77.596283,"speed":22,"dist":185.8,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":58,"lat":12.971181,"lon":77.596339,"speed":22,"dist":194.1,"locked":true,"events":["THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":60,"lat":12.971086,"lon":77.596395,"speed":22,"dist":202.8,"locked":true,"events":["ALERT geofence breach: 203 m from base","THEFT movement while LOCKED at 22 km/h -> buzzer + Telegram/SMS"]},{"t":62,"lat":12.971086,"lon":77.596395,"speed":0,"dist":202.8,"locked":true,"events":[]},{"t":64,"lat":12.971086,"lon":77.596395,"speed":0,"dist":202.8,"locked":true,"events":[]},{"t":66,"lat":12.971086,"lon":77.596395,"speed":0,"dist":202.8,"locked":false,"events":["CMD UNLOCK -> relay CLOSED (engine enabled)"]}];const B={lat:12.9716,lon:77.5946};const $=id=>document.getElementById(id);
+const S=1.55,cx=170,cy=190,M=111320*Math.cos(B.lat*Math.PI/180);
+const X=o=>cx+(o.lon-B.lon)*M*S,Y=o=>cy-(o.lat-B.lat)*111320*S;
+const scripted={};D.forEach((r,j)=>r.events.forEach(e=>{if(e.startsWith("CMD LOCK"))scripted[j]="LOCK";if(e.startsWith("CMD UNLOCK"))scripted[j]="UNLOCK"}));
+let user={},R=200,i=0,playing=true,timer,note="";
+$("map").innerHTML=`<g id="grid"></g><circle id="geo" cx="${cx}" cy="${cy}" fill="none" stroke="var(--alert)" stroke-width="1.5" stroke-dasharray="6 5"/><text id="geot" x="${cx}" text-anchor="middle" font-size="11" fill="var(--alert)"></text>
+<rect x="${cx-5}" y="${cy-5}" width="10" height="10" fill="var(--ink)"/><text x="${cx+10}" y="${cy+16}" font-size="11" fill="var(--mute)">base</text>
+<polyline id="trail" fill="none" stroke="var(--route)" stroke-width="2.5"/><circle id="car" r="7" fill="var(--route)" stroke="var(--panel)" stroke-width="2"/>`;
+let g="";for(let x=0;x<=560;x+=62)g+=`<line x1="${x}" y1="0" x2="${x}" y2="380" stroke="var(--line)" stroke-width=".7"/>`;for(let y=0;y<=380;y+=62)g+=`<line x1="0" y1="${y}" x2="560" y2="${y}" stroke="var(--line)" stroke-width=".7"/>`;$("grid").innerHTML=g;
+const cw=560,ch=90,cxp=j=>8+j/(D.length-1)*(cw-16),cyp=s=>ch-8-s/80*(ch-16);
+$("chart").innerHTML=`<polyline fill="none" stroke="var(--route)" stroke-width="2" points="${D.map((r,j)=>cxp(j).toFixed(1)+","+cyp(r.speed).toFixed(1)).join(" ")}"/><line id="cur" y1="0" y2="${ch}" stroke="var(--alert)" stroke-width="1.5"/>`;
+function sim(upto){let locked=false,outside=false,log=[],dist=0,max=0,mv=0,mn=0,idle=0,last=null;
+ for(let j=0;j<=upto;j++){const r=D[j],cmd=user[j]||scripted[j];
+  if(cmd==="LOCK"&&r.speed>10)log.push({t:r.t,m:"LOCK refused: vehicle moving at "+r.speed+" km/h",a:1});
+  else if(cmd){locked=cmd==="LOCK";log.push({t:r.t,m:"CMD "+cmd+" -> relay "+(locked?"OPEN (engine cut)":"CLOSED (engine enabled)")})}
+  if(r.dist>R&&!outside){outside=true;log.push({t:r.t,m:"ALERT geofence breach: "+r.dist.toFixed(0)+" m from base",a:1,g:1})}
+  if(r.dist<=R&&outside){outside=false;log.push({t:r.t,m:"INFO back inside geofence"})}
+  if(locked&&r.speed>5)log.push({t:r.t,m:"THEFT movement while LOCKED at "+r.speed+" km/h",a:1,th:1});
+  if(last)dist+=Math.hypot((r.lon-last.lon)*M,(r.lat-last.lat)*111320);
+  max=Math.max(max,r.speed);if(r.speed>0){mv+=r.speed;mn++}else idle+=2;last=r}
+ return{locked,log,dist,max,avg:mn?mv/mn:0,idle}}
+function render(){const r=D[i],s=sim(i);
+ $("geo").setAttribute("r",R*S);$("geot").setAttribute("y",cy-R*S-6);$("geot").textContent=R+" m geofence";
+ $("trail").setAttribute("points",D.slice(0,i+1).map(p=>X(p).toFixed(1)+","+Y(p).toFixed(1)).join(" "));
+ const c=$("car"),theft=s.locked&&r.speed>5;c.setAttribute("cx",X(r));c.setAttribute("cy",Y(r));c.setAttribute("fill",theft?"var(--alert)":"var(--route)");
+ $("lat").textContent=r.lat.toFixed(6);$("lon").textContent=r.lon.toFixed(6);$("dist").textContent=r.dist.toFixed(0)+" m";
+ $("spd").textContent=r.speed+" km/h";$("sbar").style.width=Math.min(100,r.speed/80*100)+"%";
+ const l=$("lock");l.textContent=s.locked?"LOCKED":"UNLOCKED";l.className="state "+(s.locked?"bad":"ok");
+ $("clock").textContent="t+"+r.t+"s";$("seek").value=i;$("cur").setAttribute("x1",cxp(i));$("cur").setAttribute("x2",cxp(i));
+ const b=$("banner");if(theft){b.style.display="block";b.textContent="THEFT ALERT: vehicle moving at "+r.speed+" km/h while locked. Buzzer on."}else b.style.display="none";
+ $("s1").textContent=s.dist.toFixed(0)+" m";$("s2").textContent=s.max+" km/h";$("s3").textContent=s.avg.toFixed(0)+" km/h";$("s4").textContent=s.idle+" s";
+ const ul=$("log");ul.innerHTML="";s.log.slice().reverse().forEach(e=>{const li=document.createElement("li");li.textContent="t+"+e.t+"s  "+e.m;if(e.a)li.className="a";ul.appendChild(li)});
+ if(!s.log.length)ul.innerHTML="<li>No events yet.</li>";
+ const al=s.log.filter(e=>e.a&&!/refused/.test(e.m)).pop();
+ $("msg").textContent=al?"Vehicle alert at t+"+al.t+"s\n"+al.m+"\nLast fix: "+r.lat.toFixed(5)+", "+r.lon.toFixed(5)+"\nReply LOCK or UNLOCK":"No alert yet.";
+ $("note").textContent=note}
+function cmd(c){const r=D[i];if(c==="LOCK"&&r.speed>10){note="Lock refused: vehicle moving at "+r.speed+" km/h. Safety rule: never cut a moving engine."}else note="";user[i]=c;render()}
+function start(){clearInterval(timer);timer=setInterval(()=>{if(!playing)return;if(i<D.length-1){i++;render()}else{playing=false;$("play").textContent="Replay"}},+$("rate").value)}
+$("play").onclick=()=>{if(i>=D.length-1){i=0;user={};note="";render()}playing=!playing;$("play").textContent=playing?"Pause":"Play"};
+$("seek").max=D.length-1;$("seek").oninput=()=>{i=+$("seek").value;render()};
+$("rate").onchange=start;$("rad").oninput=()=>{R=+$("rad").value;$("radv").textContent=R+" m";render()};
+$("bl").onclick=()=>cmd("LOCK");$("bu").onclick=()=>cmd("UNLOCK");
+$("theme").onclick=()=>{const d=document.documentElement,dark=getComputedStyle(d).colorScheme==="dark";d.setAttribute("data-theme",dark?"light":"dark")};
+start();render();
+</script></main></body></html>
